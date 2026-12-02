@@ -1,0 +1,35 @@
+name: SonarQube
+
+# Analyse de la qualité du code, avec la couverture des tests.
+# Désactivée tant que le secret SONAR_TOKEN n'existe pas (voir le guide de mise en place).
+# Pour un SonarQube auto-hébergé, ajouter aussi le secret SONAR_HOST_URL ;
+# pour SonarQube Cloud, cette URL n'est pas nécessaire.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # nécessaire à SonarQube pour attribuer les nouvelles lignes de code
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Tests avec couverture (produit coverage.xml)
+        if: env.SONAR_TOKEN != ''
+        run: |
+          pip install -r requirements.txt
+          pytest
+      - name: Analyse SonarQube
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@v8.0.0
+        with:
+          args: -Dsonar.qualitygate.wait=true   # le job échoue si la barrière de qualité SonarQube n'est pas franchie

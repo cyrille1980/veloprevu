@@ -1,0 +1,27 @@
+name: CodeQL
+
+# Analyse statique de sécurité avancée (flux de données, injections, désérialisation, etc.).
+# Les alertes apparaissent dans l'onglet Security > Code scanning du dépôt.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "41 7 * * 3"
+
+jobs:
+  analyser:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: python
+          queries: security-and-quality
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:python"
