@@ -8,3 +8,12 @@ description = "Valeurs d'exemple volontairement publiques"
 paths = [
   '''\.env\.example$''',
 ]
+
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "Identifiant public du projet SonarCloud, pas un jeton"
+  condition = "AND"
+  paths = ['''^sonar-project\.properties$''']
+  regexes = ['''^cyrille1980_veloprevu$''']
