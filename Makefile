@@ -3,7 +3,7 @@ SOURCE ?= reel
 SCENARIO ?= hiver
 API ?= http://localhost:8000
 
-.PHONY: installer qualite format tests pipeline api pile arret derive reentrainement rollback rejouer agent dashboard
+.PHONY: installer qualite format tests pipeline api pile arret derive reentrainement rollback rejouer agent dashboard securite secrets trivy sonar
 
 installer:
 	pip install -r requirements.txt
@@ -47,3 +47,19 @@ agent:
 
 dashboard:
 	python monitoring/generer_dashboard.py
+
+securite:          ## Bandit (code) et pip-audit (dépendances), comme dans la CI
+	pip install -q -r requirements-securite.txt
+	bandit -r src scripts -ll -c pyproject.toml
+	pip-audit -r requirements.txt --ignore-vuln PYSEC-2026-2447
+
+secrets:           ## Gitleaks : secrets dans les fichiers et l'historique Git
+	docker run --rm -v "$(CURDIR):/repo" zricethezav/gitleaks:latest detect --source /repo --config /repo/.gitleaks.toml --verbose
+
+trivy:             ## Trivy : vulnérabilités de l'image Docker
+	docker build -t veloprevu-api:local .
+	docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.3 image --severity CRITICAL,HIGH --ignore-unfixed veloprevu-api:local
+
+sonar:             ## SonarQube local (serveur : docker compose -f docker-compose.sonar.yml up -d ; export SONAR_TOKEN=...)
+	pytest
+	docker run --rm -e SONAR_HOST_URL=http://host.docker.internal:9000 -e SONAR_TOKEN -v "$(CURDIR):/usr/src" sonarsource/sonar-scanner-cli

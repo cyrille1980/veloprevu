@@ -1,0 +1,10 @@
+# Gitleaks : détection de secrets (mots de passe, jetons, clés d'API) dans le code et l'historique Git.
+# On repart de la configuration par défaut et on ajoute seulement des exceptions justifiées.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Valeurs d'exemple volontairement publiques"
+paths = [
+  '''\.env\.example$''',
+]

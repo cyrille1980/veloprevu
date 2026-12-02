@@ -1,0 +1,18 @@
+# SonarQube local (édition Community), pour analyser le projet sans compte externe.
+#   docker compose -f docker-compose.sonar.yml up -d      puis http://localhost:9000 (admin / admin au premier accès)
+# Ensuite : créer le projet « veloprevu », générer un jeton, puis lancer l'analyse (voir le guide).
+services:
+  sonarqube:
+    image: sonarqube:community
+    ports:
+      - "9000:9000"
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"   # utile sous Docker Desktop / WSL2
+    volumes:
+      - sonar_data:/opt/sonarqube/data
+      - sonar_extensions:/opt/sonarqube/extensions
+      - sonar_logs:/opt/sonarqube/logs
+volumes:
+  sonar_data:
+  sonar_extensions:
+  sonar_logs:
