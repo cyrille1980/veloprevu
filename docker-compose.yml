@@ -3,7 +3,6 @@
 #   MLflow       http://localhost:5000
 #   Prometheus   http://localhost:9090
 #   Grafana      http://localhost:3000   (admin / valeur de GRAFANA_ADMIN_PASSWORD)
-#   MinIO        http://localhost:9001
 # Les secrets viennent du fichier .env (voir .env.example), jamais de ce fichier.
 
 services:
@@ -20,29 +19,12 @@ services:
       interval: 5s
       retries: 10
 
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-    ports:
-      - "9001:9001"
+  mlflow-init:
+    image: postgres:16-alpine
+    user: "0:0"
+    entrypoint: ["chown", "-R", "10001:10001", "/mlartifacts"]
     volumes:
-      - donnees_minio:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 5s
-      retries: 10
-
-  minio-init:   # crée le compartiment des artefacts MLflow, puis s'arrête
-    image: minio/mc:latest
-    depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "mc alias set local http://minio:9000 ${MINIO_ROOT_USER} ${MINIO_ROOT_PASSWORD}
-      && mc mb --ignore-existing local/mlflow"
+      - donnees_artefacts:/mlartifacts
 
   mlflow:
     build:
@@ -51,18 +33,16 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      minio-init:
+      mlflow-init:
         condition: service_completed_successfully
-    environment:
-      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
-      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - donnees_artefacts:/mlartifacts
     # --serve-artifacts : les clients déposent les artefacts via le serveur MLflow,
-    # ils n'ont donc besoin d'aucun identifiant MinIO.
+    # qui les range dans le volume /mlartifacts (aucun stockage S3 externe n'est nécessaire).
     command: >
       mlflow server --host 0.0.0.0 --port 5000
-      --backend-store-uri postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/mlflow
-      --serve-artifacts --artifacts-destination s3://mlflow
+      --backend-store-uri postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/mlflow
+      --serve-artifacts --artifacts-destination /mlartifacts
       --allowed-hosts "mlflow:5000,localhost:5000,127.0.0.1:5000"
     ports:
       - "5000:5000"
@@ -125,4 +105,4 @@ services:
 
 volumes:
   donnees_postgres:
-  donnees_minio:
+  donnees_artefacts:

@@ -11,7 +11,7 @@ de l'heure à venir, station par station, permet d'anticiper le rééquilibrage 
 | Extraction | `src/ingestion` : historique BIXI, météo Open-Meteo, GBFS ; nouvelles tentatives, manifeste SHA-256 |
 | Préparation | `src/preprocessing`, `src/features` : agrégation horaire, validation Pandera, découpage chronologique |
 | Modèles | Base saisonnière naïve, Ridge, LightGBM (`src/training`) |
-| Suivi | MLflow Tracking + Model Registry (PostgreSQL + MinIO), alias `champion` |
+| Suivi | MLflow Tracking + Model Registry (PostgreSQL et stockage local des artefacts), alias `champion` |
 | Versionnage | Git, DVC (`dvc.yaml`), configuration dans `configs/` |
 | Tests | Pytest, couverture minimale de 80 % imposée |
 | CI/CD et sécurité | GitHub Actions : Ruff, tests Windows/Linux, analyses de sécurité, image Docker et déploiement |
@@ -76,13 +76,20 @@ python -m src.pipeline --source reel
 curl -X POST http://localhost:8000/admin/reload -H "X-API-Key: $VELOPREVU_API_KEY"
 ```
 
+La pile comprend PostgreSQL (backend MLflow), MLflow, l'API, Prometheus, Loki avec Promtail et Grafana.
+MinIO n'est pas utilisé : le serveur MLflow stocke les artefacts dans le volume Docker `donnees_artefacts`.
+Les identifiants MinIO ne sont donc plus nécessaires dans `.env`.
+Le conteneur temporaire `mlflow-init` attribue ce volume à l'utilisateur non-root de MLflow
+avant son démarrage, y compris si le volume existe déjà.
+
 | Service | Adresse |
 |---|---|
 | API (documentation interactive) | http://localhost:8000/docs |
 | MLflow | http://localhost:5000 |
 | Grafana (tableau « VéloPrévu : production ») | http://localhost:3000 |
 | Prometheus (onglet Alerts) | http://localhost:9090 |
-| MinIO | http://localhost:9001 |
+| PostgreSQL | Interne à Docker, port 5432 |
+| Loki / Promtail | Internes à Docker, sans interface web exposée |
 
 ## 6. Commandes utiles
 
