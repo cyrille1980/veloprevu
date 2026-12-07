@@ -139,8 +139,8 @@ jobs:
         run: git pull --ff-only
       - name: Se connecter au registre GitHub
         env:
-          JETON: ${{ secrets.GITHUB_TOKEN }}
-        run: $env:JETON | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          JETON: ${{ secrets.GHCR_READ_TOKEN }}
+        run: $env:JETON | docker login ghcr.io -u cyrille1980 --password-stdin
       - name: Télécharger la nouvelle image
         run: docker compose pull api
       - name: Relancer l'API avec la nouvelle image
