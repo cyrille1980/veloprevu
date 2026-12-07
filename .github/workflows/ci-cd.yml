@@ -147,11 +147,6 @@ jobs:
         run: docker compose pull api
       - name: Relancer l'API avec la nouvelle image
         run: docker compose up -d --no-build api
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: Installer le client HTTP du test de fumée
-        run: python -m pip install httpx
       - name: Vérifier le service déployé
         env:
           VELOPREVU_API_KEY: ${{ secrets.VELOPREVU_API_KEY }}
