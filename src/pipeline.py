@@ -26,6 +26,7 @@ def executer(cfg: dict, source: str = "reel", sans_extraction: bool = False) -> 
     construire(cfg)
     resultat = entrainer(cfg)
     journal.info("pipeline_termine", version=resultat["version"], promu=resultat["promu"])
+
     return resultat
 
 
@@ -34,4 +35,5 @@ if __name__ == "__main__":
     analyseur.add_argument("--source", choices=["reel", "echantillon"], default="reel")
     analyseur.add_argument("--sans-extraction", action="store_true", help="réutilise les données brutes déjà présentes")
     args = analyseur.parse_args()
+
     print(json.dumps(executer(charger_config(), args.source, args.sans_extraction), indent=2))
