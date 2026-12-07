@@ -21,7 +21,7 @@ jobs:
       contents: write     # créer la Release
       packages: write     # publier l'image dans GHCR
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: nom   # GHCR exige un nom d'image en minuscules
         run: |
           echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
