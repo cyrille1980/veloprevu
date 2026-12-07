@@ -75,6 +75,7 @@ def lire_deplacements(cfg: dict) -> pd.DataFrame:
                             morceaux.append(_lire_csv(f, cfg))
     if not morceaux:
         raise FileNotFoundError(f"Aucun fichier de déplacements dans {repertoire}")
+
     return pd.concat(morceaux, ignore_index=True)
 
 
@@ -86,6 +87,7 @@ def nettoyer(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     debut, fin = pd.Timestamp(cfg["periode"]["debut"]), pd.Timestamp(cfg["periode"]["fin"])
     df = df[(df["debut"] >= debut) & (df["debut"] < fin + pd.Timedelta(days=1))]
     journal.info("nettoyage", lignes_avant=avant, lignes_apres=len(df))
+
     return df
 
 
