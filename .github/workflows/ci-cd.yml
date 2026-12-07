@@ -138,9 +138,11 @@ jobs:
       - name: Mettre à jour les fichiers du projet
         run: git pull --ff-only
       - name: Se connecter au registre GitHub
-        env:
-          JETON: ${{ secrets.GHCR_READ_TOKEN }}
-        run: $env:JETON | docker login ghcr.io -u cyrille1980 --password-stdin
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: cyrille1980
+          password: ${{ secrets.GHCR_READ_TOKEN }}
       - name: Télécharger la nouvelle image
         run: docker compose pull api
       - name: Relancer l'API avec la nouvelle image
