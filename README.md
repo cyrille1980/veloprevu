@@ -109,6 +109,53 @@ avant son démarrage, y compris si le volume existe déjà.
 Scénarios de dérive : `aucune` (contrôle), `hiver` (dérive des données), `capteur` (température bloquée à 0 °C),
 `concept` (mêmes entrées, demande divisée par deux).
 
+### Raccourcis PowerShell pour Windows
+
+À la racine du dépôt, dans PowerShell et avec l’environnement virtuel activé, `.\taches.ps1` remplace
+plusieurs commandes Python, Docker et de qualité. Sans argument, ou avec `aide`, le script affiche les
+tâches et les options disponibles :
+
+```powershell
+.\taches.ps1
+.\taches.ps1 aide
+```
+
+| Tâche | Description et exemple |
+|---|---|
+| `installer` | Installe les dépendances de `requirements.txt` avec pip : `.\taches.ps1 installer`. |
+| `qualite` | Vérifie le code avec `ruff check .` et contrôle le format sans modifier les fichiers : `.\taches.ps1 qualite`. |
+| `format` | Applique les corrections automatiques de Ruff et reformate les fichiers : `.\taches.ps1 format`. |
+| `tests` | Lance Pytest : `.\taches.ps1 tests`. |
+| `pipeline` | Exécute le pipeline de données et d’entraînement. Par défaut, la source est `reel` ; pour l’échantillon synthétique : `.\taches.ps1 pipeline -Source echantillon`. |
+| `api` | Démarre l’API avec Uvicorn sur le port 8000 : `.\taches.ps1 api`. |
+| `pile` | Crée les répertoires nécessaires puis démarre/reconstruit la pile Docker : `.\taches.ps1 pile`. |
+| `arret` | Arrête la pile avec `docker compose down` : `.\taches.ps1 arret`. |
+| `derive` | Simule un scénario de dérive et produit le rapport. Le scénario par défaut est `hiver` : `.\taches.ps1 derive -Scenario capteur`. |
+| `reentrainement` | Lance la détection et le réentraînement pour le scénario choisi : `.\taches.ps1 reentrainement -Scenario hiver`. |
+| `rollback` | Restaure la version précédente du modèle dans le registre, puis demande à l’API de recharger le modèle. Nécessite la pile en marche et `VELOPREVU_API_KEY` défini : `.\taches.ps1 rollback`. |
+| `rejouer` | Envoie du trafic simulé à l’API. Exemple avec le scénario de contrôle : `.\taches.ps1 rejouer -Scenario aucune`. |
+| `agent` | Demande à l’agent un état du modèle en production : `.\taches.ps1 agent`. |
+| `dashboard` | Régénère le tableau de bord Grafana depuis sa configuration : `.\taches.ps1 dashboard`. |
+| `env` | Définit les variables d’environnement MLflow et de l’API à partir de l’URL et de la clé trouvées dans `.env` : `. .\taches.ps1 env`. Le point initial est nécessaire pour conserver les variables dans le terminal courant. |
+| `securite` | Installe les outils d’analyse, puis lance Bandit et pip-audit (avec l’exception documentée dans la section précédente) : `.\taches.ps1 securite`. |
+| `secrets` | Lance Gitleaks dans Docker pour rechercher des secrets dans les fichiers et l’historique Git : `.\taches.ps1 secrets`. |
+| `trivy` | Construit l’image locale de l’API puis analyse ses vulnérabilités critiques et élevées avec Trivy : `.\taches.ps1 trivy`. |
+| `sonar` | Lance Pytest puis l’analyse SonarQube locale. Démarrez d’abord `docker compose -f docker-compose.sonar.yml up -d`, créez un jeton SonarQube et définissez `$env:SONAR_TOKEN` : `.\taches.ps1 sonar`. |
+
+Les paramètres sont facultatifs et validés par le script :
+
+| Paramètre | Valeurs acceptées | Valeur par défaut | Utilisé par |
+|---|---|---|---|
+| `-Source` | `reel`, `echantillon` | `reel` | `pipeline` |
+| `-Scenario` | `aucune`, `hiver`, `capteur`, `concept` | `hiver` | `derive`, `reentrainement`, `rejouer` |
+| `-Api` | URL | `http://localhost:8000` | `rollback`, `rejouer`, `env` |
+
+Si l’exécution des scripts est bloquée par la stratégie PowerShell du poste, autorisez les scripts locaux pour votre compte :
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
 ## 7. GitHub Actions, sécurité et versions
 
 Les workflows de `.github/workflows/` automatisent les contrôles et les publications :
