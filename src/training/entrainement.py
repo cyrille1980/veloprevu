@@ -29,6 +29,7 @@ from src.common.journal import obtenir_journal
 from src.evaluation.evaluation import analyse_erreurs, metriques
 from src.features.construction import CIBLE, FEATURES
 from src.training import registre
+from src.training.surapprentissage import calculer_ecarts
 
 journal = obtenir_journal("training.entrainement")
 
@@ -90,10 +91,11 @@ def entrainer(cfg: dict, supplement: pd.DataFrame | None = None) -> dict:
             m_val = metriques(val[CIBLE], predire(modele, val))
             mlflow.set_tag("type_modele", nom)
             mlflow.log_params(params)
-            mlflow.log_metrics({f"train_{k}": v for k, v in m_train.items()})
-            mlflow.log_metrics({f"val_{k}": v for k, v in m_val.items()})
-            # Écart train/validation : indicateur de surapprentissage.
-            mlflow.log_metric("ecart_surapprentissage", m_val["mae"] - m_train["mae"])
+            metriques_run = {
+                **{f"train_{k}": v for k, v in m_train.items()},
+                **{f"val_{k}": v for k, v in m_val.items()},
+            }
+            mlflow.log_metrics({**metriques_run, **calculer_ecarts(metriques_run)})
         essais.append(
             {
                 "type": nom,
