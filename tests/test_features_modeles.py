@@ -97,6 +97,8 @@ def test_base_saisonniere():
 
 
 def test_pipeline_enregistre_et_promeut(cfg, pipeline):
+    import mlflow
+
     assert pipeline["promu"] is True
     assert pipeline["gain_vs_base"] >= cfg["modeles"]["gain_minimal_vs_base"]
     assert pipeline["type"] != "base_saisonniere"
@@ -107,6 +109,16 @@ def test_pipeline_enregistre_et_promeut(cfg, pipeline):
     assert meta["version"] == str(registre.version_champion(cfg))
     assert (Path(cfg["chemins"]["features"]) / "reference.parquet").exists()
     assert (Path(cfg["chemins"]["rapports"]) / "comparaison_modeles.csv").exists()
+    runs = mlflow.search_runs(experiment_names=[cfg["mlflow"]["experience"]])
+    candidats = runs[runs["tags.etape"].isna()]
+    assert len(candidats) > 0
+    assert np.allclose(
+        candidats["metrics.ecart_surapprentissage"], candidats["metrics.val_mae"] - candidats["metrics.train_mae"]
+    )
+    assert np.allclose(
+        candidats["metrics.ecart_surapprentissage_rmse"],
+        candidats["metrics.val_rmse"] - candidats["metrics.train_rmse"],
+    )
 
 
 def test_champion_charge_et_predit(cfg, pipeline):

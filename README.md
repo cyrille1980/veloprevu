@@ -58,6 +58,8 @@ python -m src.pipeline --source reel       # ou : dvc repro
 
 Le schéma du CSV BIXI a changé en 2022. Les deux sont acceptés ; si BIXI renomme encore une colonne,
 ajouter le nouveau nom dans `sources.bixi.colonnes`.
+Les téléchargements HTTPS utilisent le magasin de certificats du système (`truststore`). Si un réseau
+d'entreprise intercepte TLS, son certificat racine doit être approuvé dans le magasin de certificats Windows.
 
 | Source | Organisme | Accès | Licence |
 |---|---|---|---|
@@ -108,6 +110,23 @@ avant son démarrage, y compris si le volume existe déjà.
 
 Scénarios de dérive : `aucune` (contrôle), `hiver` (dérive des données), `capteur` (température bloquée à 0 °C),
 `concept` (mêmes entrées, demande divisée par deux).
+
+Les runs candidats MLflow contiennent `ecart_surapprentissage` (MAE validation moins MAE entraînement)
+et `ecart_surapprentissage_rmse` (RMSE validation moins RMSE entraînement). Un écart positif peut
+indiquer un surapprentissage, mais aussi une différence entre périodes. Les runs finaux ne contiennent
+pas ces métriques de validation : ils concernent le modèle réentraîné sur entraînement + validation.
+
+Pour compléter les runs terminés existants à partir de leurs métriques déjà enregistrées, sélectionner
+le même registre MLflow que celui utilisé pour l'entraînement, puis prévisualiser et appliquer :
+
+```powershell
+$env:MLFLOW_TRACKING_URI = "sqlite:///mlflow-reel-2025.db"  # adapter au registre utilisé
+python -m src.training.surapprentissage
+python -m src.training.surapprentissage --appliquer
+```
+
+Les métriques existantes ne sont pas modifiées. Les runs sans métriques source sont signalés dans
+`incomplets` et ne peuvent pas être complétés sans ces données.
 
 ### Raccourcis PowerShell pour Windows
 

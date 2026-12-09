@@ -11,11 +11,14 @@ Usage :
 import argparse
 import hashlib
 import json
+import os
+import ssl
 import time
 from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
+import truststore
 
 from src.common.config import charger_config, dossier
 from src.common.journal import obtenir_journal
@@ -26,6 +29,12 @@ journal = obtenir_journal("ingestion.extraction")
 
 class ErreurExtraction(RuntimeError):
     """Levée quand une source reste inaccessible après toutes les tentatives."""
+
+
+def _contexte_tls() -> ssl.SSLContext:
+    if os.getenv("SSL_CERT_FILE") or os.getenv("SSL_CERT_DIR"):
+        return ssl.create_default_context()
+    return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
 
 
 def telecharger(
@@ -39,7 +48,11 @@ def telecharger(
 ) -> Path:
     """Télécharge une URL vers un fichier, avec nouvelles tentatives et attente exponentielle."""
     destination.parent.mkdir(parents=True, exist_ok=True)
-    client = client or httpx.Client(timeout=timeout_s, follow_redirects=True)
+    client = client or httpx.Client(
+        timeout=timeout_s,
+        follow_redirects=True,
+        verify=_contexte_tls(),
+    )
     for essai in range(1, tentatives + 1):
         try:
             reponse = client.get(url, params=params)

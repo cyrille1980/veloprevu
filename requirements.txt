@@ -16,6 +16,7 @@ fastapi==0.162.7
 uvicorn==0.54.0
 pydantic==2.13.5
 httpx==0.28.1
+truststore==0.10.5
 prometheus-client==0.26.0
 # Dérive
 evidently==0.7.23
